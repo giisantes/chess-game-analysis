@@ -1,4 +1,5 @@
-import { Chess } from './chess.mjs';
+import { Chess, DEFAULT_POSITION } from './chess.mjs';
+import { loadOpeningBook, openingPosition } from './opening-book.mjs';
 import { expectedScore, reverseScore } from './rating.mjs';
 
 export function readGame(pgn) {
@@ -110,6 +111,8 @@ export function createEngine(worker) {
 }
 
 export async function reviewGame(game, engine, depth, onMove) {
+  const book = game.initial === DEFAULT_POSITION ? await loadOpeningBook() : null;
+  let inBook = Boolean(book);
   const previous = [];
   for (const [index, move] of game.moves.entries()) {
     const position = `position fen ${game.initial}${previous.length ? ` moves ${previous.join(' ')}` : ''}`;
@@ -117,7 +120,9 @@ export async function reviewGame(game, engine, depth, onMove) {
     const alternatives = await engine.search(position, depth, Math.min(3, new Chess(move.before).moves().length));
     const played = alternatives.find(({ line }) => line[0] === playedUci)
       ?? (await engine.search(position, depth, 1, playedUci))[0];
-    onMove({ alternatives, played, grade: classify(alternatives[0], played, playedUci) }, index);
+    const grade = classify(alternatives[0], played, playedUci);
+    inBook = inBook && book[openingPosition(move.before)]?.includes(playedUci) === true && grade !== 'Mistake' && grade !== 'Blunder';
+    onMove({ alternatives, played, grade: inBook ? 'Book' : grade }, index);
     previous.push(playedUci);
   }
 }

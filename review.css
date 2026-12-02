@@ -66,6 +66,7 @@ main { width: min(1120px, calc(100% - 2rem)); margin: 1.25rem auto 3rem; }
 .moves [aria-current] { background: #354c4f; border-color: var(--accent); }
 .moves [data-grade='Blunder'], .moves [data-grade='Mistake'] { color: #ffad9b; }
 .moves [data-grade='Best'], .moves [data-grade='Excellent'] { color: #a7edda; }
+.moves [data-grade='Book'] { color: #d2c0ef; }
 .moves [data-grade='Inaccuracy'] { color: #f5cc80; }
 .alternatives { padding-left: 1.5rem; margin: .45rem 0 0; }
 .alternatives li { padding: .2rem 0; overflow-wrap: anywhere; }

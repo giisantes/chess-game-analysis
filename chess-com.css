@@ -99,6 +99,7 @@ button.game-ledger-review:focus-visible { outline: 2px solid #fff2d7; outline-of
 .game-ledger-inline .gl-navigation button { padding: 0; font-size: 17px; }
 .game-ledger-inline .gl-details { margin: 6px 0 9px; }
 .game-ledger-inline .gl-grade { color: var(--gl-accent); }
+.game-ledger-inline .gl-grade[data-grade='Book'] { color: #d9c7ed; }
 .game-ledger-inline .gl-grade[data-grade='Best'],
 .game-ledger-inline .gl-grade[data-grade='Excellent'] { color: #b5d4ad; }
 .game-ledger-inline .gl-grade[data-grade='Mistake'],

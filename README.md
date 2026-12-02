@@ -20,6 +20,8 @@ Enabling the feature sends your public username only to Chess.com’s published 
 
 ## Scoring and rating
 
+Opening moves on a recognized line receive **Book** while the game follows that line. Game Ledger indexes the CC0 [opening definitions](https://github.com/lichess-org/chess-openings/tree/48a8c0e733facfdc9a3723fe882e51ec28014074) and additional published continuations by position, including known transpositions. A move graded as a mistake or blunder ends the book sequence. Stockfish still provides evaluations and ranked lines for book positions.
+
 Game Ledger converts Stockfish’s evaluation to an expected score using the curve published by Lichess. Ordinary move grades use Chess.com’s published loss thresholds. Search settings and the evaluation model can give different grades or engine lines from Chess.com. This build uses six ordinary grades from Best through Blunder.
 
 The performance estimate uses the amount and frequency of expected-score loss in competitive positions after the first four full moves. It requires at least ten such positions for each player’s estimate. The supplied model is calibrated separately for bullet, blitz and rapid on the Lichess scale. It uses engine-annotated rated standard games from the first 24,000,000 compressed bytes of the October 2026 archive. A deterministic player split assigns rated examples to training or validation. The displayed typical range comes from the 10th and 90th percentiles of held-out errors. The validation uses archived evaluations at mixed depths, so the measured errors may differ from those in the add-on at a fixed search depth. The add-on does not use the PGN’s Elo tags to calculate an estimate.
