@@ -38,8 +38,6 @@ main { width: min(1120px, calc(100% - 2rem)); margin: 1.25rem auto 3rem; }
 .archive-settings p { margin-top: .5rem; }
 .archive-controls { display: flex; flex-wrap: wrap; align-items: center; column-gap: .5rem; row-gap: .35rem; margin-top: .65rem; }
 .archive-controls input { max-width: 100%; }
-#archive-games-label { display: block; margin-bottom: .6rem; }
-#archive-games { max-width: 100%; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
 .controls label { margin-right: auto; }
 .primary { background: var(--accent); border-color: var(--accent); color: #132821; font-weight: 700; }

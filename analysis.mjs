@@ -1,5 +1,5 @@
 import { Chess } from './chess.mjs';
-import { expectedScore } from './rating.mjs';
+import { expectedScore, reverseScore } from './rating.mjs';
 
 export function readGame(pgn) {
   const game = new Chess();
@@ -10,6 +10,13 @@ export function readGame(pgn) {
 }
 
 export const uciMove = (move) => `${move.from}${move.to}${move.promotion ?? ''}`;
+
+export function formatScore(score, color) {
+  const whiteScore = color === 'w' ? score : reverseScore(score);
+  if (whiteScore.mate !== undefined) return `${whiteScore.mate < 0 ? '−' : '+'}M${Math.abs(whiteScore.mate)}`;
+  const value = (whiteScore.cp / 100).toFixed(2);
+  return whiteScore.cp > 0 ? `+${value}` : value;
+}
 
 export function describeLine(fen, line) {
   const game = new Chess(fen);

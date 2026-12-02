@@ -1,6 +1,6 @@
 # Game Ledger for Firefox
 
-Game Ledger reviews finished chess games from your Chess.com archive or a pasted PGN. The extension opens its own tab and runs the full, single-threaded Stockfish 18 NNUE build in a Web Worker. Analysis runs locally. It shows a replay board, an evaluation timeline, up to three ranked lines per position, and a grade for the played move.
+Game Ledger reviews finished chess games on Chess.com using the board already on the game page. It runs the full, single-threaded Stockfish 18 NNUE build locally and shows up to three ranked lines per position, a move grade, and a performance estimate when enough positions are available. The toolbar also has a standalone review page for pasted PGNs.
 
 ## Build and load
 
@@ -12,7 +12,7 @@ The unpacked engine is about 113 MB. The temporary add-on lasts until Firefox re
 
 ## Automatic review
 
-With Firefox open, Game Ledger checks the [public Chess.com archive](https://www.chess.com/news/view/published-data-api) about every two minutes. Finished standard games played after you enabled the feature open in a background tab and start reviewing automatically. When several games appear in a single check, the newest starts automatically and the others are available from the **Finished games** menu. The archive can lag behind the game screen. Automatic review looks back up to two days while checking for newly published games.
+After a game, **Game Ledger Review** takes the place of the original **Game Review** button. It starts checking the [public Chess.com archive](https://www.chess.com/news/view/published-data-api) automatically. Click the button to open the review beside the existing board. Select a move to show its position on the board and see the grade and ranked engine lines. The archive can lag behind the result screen. Leave the game page open to retry automatically while the archive catches up. If the play screen does not expose a game link, open the finished game from your Chess.com history.
 
 Enabling the feature sends your public username only to Chess.com’s published API. Sign-in credentials and cookies are unnecessary. **Turn off** stops the checks and removes the saved username. Game Ledger is an independent extension and is not affiliated with Chess.com.
 

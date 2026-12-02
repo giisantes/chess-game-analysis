@@ -1,0 +1,46 @@
+[data-game-ledger-replaced] {
+  display: none !important;
+}
+
+button.game-ledger-review {
+  appearance: none;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: .6rem 1rem;
+  border: 1px solid #83c7ba;
+  border-radius: .55rem;
+  background: #203b43;
+  color: #e5fbf4;
+  font: 700 1.15rem/1.25 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+button.game-ledger-review:hover { background: #2c535c; }
+button.game-ledger-review:focus-visible { outline: 2px solid #a5ecdc; outline-offset: 2px; }
+button.game-ledger-review:disabled { opacity: .7; cursor: wait; }
+
+.game-ledger-inline {
+  box-sizing: border-box;
+  width: 100%;
+  margin: .55rem 0;
+  padding: .7rem .85rem;
+  background: #172b32;
+  color: #ecf8f6;
+  border: 1px solid #52958b;
+  border-radius: .55rem;
+  font: .92rem/1.45 system-ui, sans-serif;
+}
+
+.game-ledger-inline h2 { margin: 0 0 .35rem; font-size: 1.1rem; }
+.game-ledger-inline p { margin: .35rem 0; }
+.game-ledger-inline p:empty, .game-ledger-inline [hidden], .game-ledger-inline[hidden] { display: none !important; }
+.game-ledger-inline ol { margin: .25rem 0; padding-left: 1.4rem; overflow-wrap: anywhere; }
+.game-ledger-inline select, .game-ledger-inline button {
+  max-width: 100%;
+  padding: .35rem .55rem;
+  color: #ecf8f6;
+  background: #253f49;
+  border: 1px solid #76b9a9;
+  border-radius: .35rem;
+  font: inherit;
+}

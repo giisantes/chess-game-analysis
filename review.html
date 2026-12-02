@@ -15,7 +15,7 @@
   <main>
     <details class="panel archive-settings" id="archive-settings">
       <summary>Automatic Chess.com review</summary>
-      <p class="muted" id="archive-description">Game Ledger sends your username to Chess.com’s public archive to find finished games. Reviews start in background tabs as games appear in the archive.</p>
+      <p class="muted" id="archive-description">Game Ledger sends your username to Chess.com’s public archive to find finished games and review them on the Chess.com board.</p>
       <form id="archive-form" class="archive-controls">
         <label for="archive-username">Chess.com username</label>
         <input id="archive-username" maxlength="32" pattern="[A-Za-z0-9_\-]+" required autocomplete="off" spellcheck="false" aria-describedby="archive-description">
@@ -26,7 +26,6 @@
     </details>
     <section class="import" aria-labelledby="title">
       <h1 id="title">Review a game</h1>
-      <label id="archive-games-label" hidden>Finished games <select id="archive-games"></select></label>
       <form id="import-form">
         <label for="pgn">Game PGN</label>
         <textarea id="pgn" rows="3" spellcheck="false" required placeholder="Paste a completed game's PGN"></textarea>

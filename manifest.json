@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Game Ledger",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Review finished chess games with Stockfish 18.",
   "action": {
     "default_title": "Open Game Ledger"
@@ -10,8 +10,13 @@
     "scripts": ["background.js"],
     "type": "module"
   },
-  "permissions": ["alarms", "storage"],
+  "permissions": ["storage"],
   "optional_host_permissions": ["https://api.chess.com/*"],
+  "content_scripts": [{
+    "matches": ["https://www.chess.com/game/*", "https://www.chess.com/play/*", "https://www.chess.com/live*", "https://www.chess.com/analysis/*"],
+    "js": ["chess-com.js"],
+    "css": ["chess-com.css"]
+  }],
   "browser_specific_settings": {
     "gecko": {
       "id": "game-ledger@chess-review.local",

@@ -11,7 +11,7 @@ if (!engineFiles.includes('stockfish-18-single.js') || !engineFiles.some((file) 
 
 await mkdir(output, { recursive: true });
 await Promise.all([
-  ...['manifest.json', 'background.js', 'archive.mjs', 'review.html', 'review.css', 'review.js', 'analysis.mjs', 'rating.mjs', 'rating-model.json', 'THIRD-PARTY.md'].map((file) =>
+  ...['manifest.json', 'background.js', 'archive.mjs', 'chess-com.js', 'chess-com.css', 'review.html', 'review.css', 'review.js', 'analysis.mjs', 'rating.mjs', 'rating-model.json', 'THIRD-PARTY.md'].map((file) =>
     copyFile(new URL(file, root), new URL(file, output))),
   ...engineFiles.map((file) => copyFile(new URL(file, engine), new URL(file, output))),
   copyFile(new URL('node_modules/chess.js/dist/esm/chess.js', root), new URL('chess.mjs', output)),

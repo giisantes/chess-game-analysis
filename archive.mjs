@@ -1,8 +1,6 @@
 const api = 'https://api.chess.com';
 export const archivePermission = { origins: [`${api}/*`], data_collection: ['authenticationInfo'] };
 export const archiveSettingsKey = 'automaticReview';
-export const handoffPrefix = 'archiveReview:';
-export const recentDays = 2 * 24 * 60 * 60;
 
 export function normalizeUsername(input) {
   const name = input.trim().toLowerCase();
@@ -24,6 +22,18 @@ export async function requestArchive(path) {
 export function archiveMonths(now, since) {
   const month = (seconds) => new Date(seconds * 1000).toISOString().slice(0, 7).replace('-', '/');
   return [...new Set([month(now), month(since)])];
+}
+
+export function chessGameKey(value) {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value, 'https://www.chess.com');
+    if (url.origin !== 'https://www.chess.com' && url.origin !== 'https://chess.com') return null;
+    const match = /^\/(?:analysis\/)?(?:game\/(live|daily)|(live|daily)\/game)\/(\d+)(?:\/|$)/.exec(url.pathname);
+    return match ? `${match[1] ?? match[2]}:${match[3]}` : null;
+  } catch {
+    return null;
+  }
 }
 
 export function selectNewGames(games, username, cutoff, seen) {
