@@ -13,8 +13,20 @@
     <span class="engine">Stockfish 18 · Local analysis</span>
   </header>
   <main>
+    <details class="panel archive-settings" id="archive-settings">
+      <summary>Automatic Chess.com review</summary>
+      <p class="muted" id="archive-description">Game Ledger sends your username to Chess.com’s public archive to find finished games. Reviews start in background tabs as games appear in the archive.</p>
+      <form id="archive-form" class="archive-controls">
+        <label for="archive-username">Chess.com username</label>
+        <input id="archive-username" maxlength="32" pattern="[A-Za-z0-9_\-]+" required autocomplete="off" spellcheck="false" aria-describedby="archive-description">
+        <button id="archive-enable" type="submit">Enable</button>
+        <button id="archive-disable" type="button" hidden>Turn off</button>
+      </form>
+      <p id="archive-status" class="muted" role="status"></p>
+    </details>
     <section class="import" aria-labelledby="title">
       <h1 id="title">Review a game</h1>
+      <label id="archive-games-label" hidden>Finished games <select id="archive-games"></select></label>
       <form id="import-form">
         <label for="pgn">Game PGN</label>
         <textarea id="pgn" rows="3" spellcheck="false" required placeholder="Paste a completed game's PGN"></textarea>

@@ -1,6 +1,7 @@
 import { Chess } from './chess.mjs';
 import { createEngine, describeLine, readGame, reviewGame } from './analysis.mjs';
 import { expectedScore, performanceFeatures, ratingFor, reverseScore, timeClass } from './rating.mjs';
+import { archivePermission, archiveSettingsKey, handoffPrefix } from './archive.mjs';
 
 const byId = (id) => document.getElementById(id);
 const pgn = byId('pgn');
@@ -198,7 +199,7 @@ function selectMove(ply, scroll = false) {
 }
 
 function setBusy(busy) {
-  for (const input of [pgn, depth, byId('sample'), byId('analyze')]) input.disabled = busy;
+  for (const input of [pgn, depth, byId('sample'), byId('analyze'), byId('archive-games')]) input.disabled = busy;
   byId('stop').hidden = !busy;
 }
 
@@ -286,4 +287,77 @@ document.addEventListener('keydown', (event) => {
     event.preventDefault();
     selectMove(selection + (event.key === 'ArrowLeft' ? -1 : 1), true);
   }
+});
+
+const archiveUsername = byId('archive-username');
+const archiveStatus = byId('archive-status');
+const archiveEnable = byId('archive-enable');
+const archiveDisable = byId('archive-disable');
+
+async function renderArchiveSettings(fillUsername = false) {
+  const settings = (await browser.storage.local.get(archiveSettingsKey))[archiveSettingsKey];
+  const enabled = settings && await browser.permissions.contains(archivePermission);
+  if (fillUsername) archiveUsername.value = settings?.username ?? '';
+  archiveEnable.textContent = enabled ? 'Update username' : 'Enable';
+  archiveDisable.hidden = !settings;
+  archiveStatus.textContent = settings
+    ? enabled ? settings.status ?? `Watching ${settings.username} for finished games. Chess.com may take time to publish them.` : 'Automatic review is paused. Enable archive access to resume.'
+    : '';
+}
+
+async function changeArchiveSettings(type, username) {
+  archiveEnable.disabled = archiveDisable.disabled = true;
+  try {
+    if (username && !await browser.permissions.request(archivePermission)) {
+      throw new Error('Allow archive access to turn on automatic review.');
+    }
+    const { error: problem } = await browser.runtime.sendMessage({ type, username });
+    if (problem) throw new Error(problem);
+    await renderArchiveSettings(true);
+  } catch (problem) {
+    archiveStatus.textContent = problem.message;
+  } finally {
+    archiveEnable.disabled = archiveDisable.disabled = false;
+  }
+}
+
+byId('archive-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  changeArchiveSettings('enable-automatic-review', archiveUsername.value);
+});
+archiveDisable.addEventListener('click', () => changeArchiveSettings('disable-automatic-review'));
+browser.storage.local.onChanged.addListener((changes) => {
+  if (changes[archiveSettingsKey]) renderArchiveSettings().catch(console.warn);
+});
+browser.permissions.onRemoved.addListener(() => renderArchiveSettings().catch(console.warn));
+renderArchiveSettings(true).catch(console.warn);
+
+async function openArchivedReview() {
+  const id = new URLSearchParams(location.search).get('archive');
+  if (!id || !/^[0-9a-f-]{36}$/.test(id)) return;
+  const key = `${handoffPrefix}${id}`;
+  const games = (await browser.storage.session.get(key))[key];
+  if (!games?.length) return;
+  await browser.storage.session.remove(key);
+  const picker = byId('archive-games');
+  if (games.length > 1) {
+    const label = (pgn, side) => new RegExp(`^\\[${side} "([^"]+)"\\]`, 'm').exec(pgn)?.[1] ?? side;
+    picker.replaceChildren(...games.map((pgn, index) => {
+      const option = element('option', `${label(pgn, 'White')} vs ${label(pgn, 'Black')}`);
+      option.value = index;
+      return option;
+    }));
+    byId('archive-games-label').hidden = false;
+  }
+  const startReview = (index) => {
+    pgn.value = games[index];
+    byId('import-form').requestSubmit();
+  };
+  picker.addEventListener('change', () => startReview(Number(picker.value)));
+  startReview(0);
+}
+
+openArchivedReview().catch((problem) => {
+  error.textContent = `The automatic review could not open. ${problem.message}`;
+  error.hidden = false;
 });

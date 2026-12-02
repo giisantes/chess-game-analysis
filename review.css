@@ -12,9 +12,9 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; }
-button, select, textarea { font: inherit; color: inherit; }
-button, select, textarea { background: #171d22; border: 1px solid var(--line); border-radius: .45rem; }
-button, select { padding: .42rem .72rem; }
+button, select, textarea, input { font: inherit; color: inherit; }
+button, select, textarea, input { background: #171d22; border: 1px solid var(--line); border-radius: .45rem; }
+button, select, input { padding: .42rem .72rem; }
 button { cursor: pointer; }
 button:hover:enabled { border-color: var(--accent); }
 button:disabled { opacity: .4; cursor: default; }
@@ -33,6 +33,13 @@ h3 { font-size: .95rem; margin: .8rem 0 .2rem; }
 main { width: min(1120px, calc(100% - 2rem)); margin: 1.25rem auto 3rem; }
 .import, .panel { background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; padding: .95rem 1rem; }
 .import label, .rating-control { font-size: .89rem; }
+.archive-settings { margin-bottom: .75rem; }
+.archive-settings summary { cursor: pointer; font-weight: 650; }
+.archive-settings p { margin-top: .5rem; }
+.archive-controls { display: flex; flex-wrap: wrap; align-items: center; column-gap: .5rem; row-gap: .35rem; margin-top: .65rem; }
+.archive-controls input { max-width: 100%; }
+#archive-games-label { display: block; margin-bottom: .6rem; }
+#archive-games { max-width: 100%; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
 .controls label { margin-right: auto; }
 .primary { background: var(--accent); border-color: var(--accent); color: #132821; font-weight: 700; }
