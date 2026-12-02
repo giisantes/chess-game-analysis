@@ -19,9 +19,56 @@ export function formatScore(score, color) {
   return whiteScore.cp > 0 ? `+${value}` : value;
 }
 
-export function describeLine(fen, line) {
+function playLine(fen, line) {
   const game = new Chess(fen);
-  return line.slice(0, 6).map((uci) => game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san).join(' ');
+  return line.map((uci) => game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }));
+}
+
+export function describeLine(fen, line) {
+  return playLine(fen, line.slice(0, 6)).map(({ san }) => san).join(' ');
+}
+
+const materialValue = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+const pieceName = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen' };
+
+function materialBalance(fen, color) {
+  return new Chess(fen).board().flat().reduce((balance, piece) => {
+    if (!piece) return balance;
+    return balance + (piece.color === color ? 1 : -1) * materialValue[piece.type];
+  }, 0);
+}
+
+export function explainMove(move, best, played, grade) {
+  if (!['Inaccuracy', 'Mistake', 'Blunder'].includes(grade) || best.line[0] === played.line[0]) return null;
+  const length = Math.min(best.line.length, played.line.length, 8);
+  const improved = playLine(move.before, best.line.slice(0, length));
+  const actual = playLine(move.before, played.line.slice(0, 8));
+  const player = move.color === 'w' ? 'White' : 'Black';
+  const opponent = move.color === 'w' ? 'Black' : 'White';
+  const bestMove = improved[0].san;
+  const reply = actual[1]?.san;
+  const { mate } = played.score;
+  let reason;
+  if (mate < 0 && (!(best.score.mate < 0) || mate > best.score.mate)) {
+    reason = `${opponent} has a forced mate in ${-mate}${reply ? `, starting with ${reply}` : ''}.`;
+  } else if (best.score.mate > 0 && !(mate > 0)) {
+    reason = `This misses a forced mate in ${best.score.mate} starting with ${bestMove}.`;
+  } else if (materialValue[actual[1]?.captured] >= 3) {
+    reason = `${opponent} can take ${player}’s ${pieceName[actual[1].captured]} with ${reply}. Stockfish prefers ${bestMove}.`;
+  } else {
+    const actualMaterial = materialBalance(actual[length - 1].after, move.color);
+    const betterMaterial = materialBalance(improved[length - 1].after, move.color);
+    if (betterMaterial - actualMaterial >= 2) {
+      reason = `The line after ${move.san} leaves ${player} with ${betterMaterial - actualMaterial} fewer points of material than the line after ${bestMove}.`;
+    } else {
+      reason = `${reply ? `${opponent} can reply ${reply}. ` : ''}Stockfish prefers ${bestMove}.`;
+    }
+  }
+  return {
+    reason,
+    comparison: `${bestMove} ${formatScore(best.score, move.color)} · ${move.san} ${formatScore(played.score, move.color)}`,
+    replyLine: actual.slice(1, 6).map(({ san }) => san).join(' '),
+  };
 }
 
 export function classify(best, played, playedUci) {

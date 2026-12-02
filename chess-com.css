@@ -165,14 +165,33 @@ button.game-ledger-review:focus-visible { outline: 2px solid #c9edfb; outline-of
 .game-ledger-inline .gl-move-title { color: var(--gl-text); font-size: 17px; font-weight: 750; overflow-wrap: anywhere; }
 .game-ledger-inline .gl-details { margin: 3px 0 8px; }
 .game-ledger-inline .gl-grade { color: var(--gl-grade-color, var(--gl-accent)); }
-.game-ledger-inline [data-grade='Book'] { --gl-grade-color: #d6c6f6; }
-.game-ledger-inline [data-grade='Best'] { --gl-grade-color: #a4e0c4; }
-.game-ledger-inline [data-grade='Excellent'] { --gl-grade-color: #bae5a8; }
-.game-ledger-inline [data-grade='Good'] { --gl-grade-color: #c4d7ad; }
-.game-ledger-inline [data-grade='Inaccuracy'] { --gl-grade-color: #f5d389; }
-.game-ledger-inline [data-grade='Mistake'] { --gl-grade-color: #f3b484; }
-.game-ledger-inline [data-grade='Blunder'] { --gl-grade-color: #f4a4aa; }
+:is(.game-ledger-inline [data-grade], .game-ledger-badge)[data-grade='Book'] { --gl-grade-color: #d6c6f6; }
+:is(.game-ledger-inline [data-grade], .game-ledger-badge)[data-grade='Best'] { --gl-grade-color: #a4e0c4; }
+:is(.game-ledger-inline [data-grade], .game-ledger-badge)[data-grade='Excellent'] { --gl-grade-color: #bae5a8; }
+:is(.game-ledger-inline [data-grade], .game-ledger-badge)[data-grade='Good'] { --gl-grade-color: #c4d7ad; }
+:is(.game-ledger-inline [data-grade], .game-ledger-badge)[data-grade='Inaccuracy'] { --gl-grade-color: #f5d389; }
+:is(.game-ledger-inline [data-grade], .game-ledger-badge)[data-grade='Mistake'] { --gl-grade-color: #f3b484; }
+:is(.game-ledger-inline [data-grade], .game-ledger-badge)[data-grade='Blunder'] { --gl-grade-color: #f4a4aa; }
 .game-ledger-inline .gl-played-score { color: var(--gl-muted); font-size: 11px; }
+.game-ledger-inline .gl-explanation {
+  margin: 8px 0 10px;
+  padding: 8px 9px;
+  border-left: 2px solid #f3b484;
+  border-radius: 4px;
+  background: var(--gl-soft);
+}
+.game-ledger-inline .gl-explanation h3 { color: #f3b484; }
+.game-ledger-inline .gl-reason { margin: 3px 0; overflow-wrap: anywhere; }
+.game-ledger-inline .gl-comparison { color: var(--gl-accent); font-size: 11px; }
+.game-ledger-inline .gl-reply {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px;
+  margin-top: 5px;
+  color: var(--gl-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
 .game-ledger-inline .gl-lines {
   display: grid;
   gap: 3px;
@@ -211,3 +230,21 @@ button.game-ledger-review:focus-visible { outline: 2px solid #c9edfb; outline-of
   overflow-wrap: anywhere;
 }
 .game-ledger-inline .gl-rating-cards small { color: var(--gl-muted); }
+
+wc-chess-board > .game-ledger-badge {
+  position: absolute;
+  z-index: 10;
+  display: grid;
+  width: clamp(15px, 3.6%, 24px);
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  place-items: center;
+  pointer-events: none;
+  transform: translateX(-100%);
+  border: 1px solid #16202d;
+  border-radius: 25%;
+  background: var(--gl-grade-color, #aadbee);
+  color: #16202d;
+  box-shadow: 0 1px 3px #0007;
+  font: 800 13px/1 system-ui, sans-serif;
+}

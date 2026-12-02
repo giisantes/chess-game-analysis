@@ -1,4 +1,4 @@
-import { createEngine, describeLine, formatScore, readGame, reviewGame } from './analysis.mjs';
+import { createEngine, describeLine, explainMove, formatScore, readGame, reviewGame } from './analysis.mjs';
 import { archiveMonths, archivePermission, archiveSettingsKey, chessGameKey, importArchivePgn, isFinishedPgn, normalizeUsername, requestArchive } from './archive.mjs';
 import { expectedScore, performanceFeatures, ratingFor, reverseScore, timeClass } from './rating.mjs';
 
@@ -89,7 +89,8 @@ browser.runtime.onConnect.addListener((port) => {
         const score = alternatives[0].score;
         evaluations.push(expectedScore(move.color === 'w' ? score : reverseScore(score)));
         publish({
-          type: 'move', index, san: move.san, color: move.color, grade, score: formatScore(played.score, move.color),
+          type: 'move', index, san: move.san, square: move.to, color: move.color, grade, score: formatScore(played.score, move.color),
+          explanation: explainMove(move, alternatives[0], played, grade),
           advantage: expectedScore(move.color === 'w' ? played.score : reverseScore(played.score)),
           before: evaluations[index],
           label: `${move.before.split(' ').at(-1)}${move.color === 'w' ? '.' : '…'} ${move.san}`,

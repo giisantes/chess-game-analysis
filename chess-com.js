@@ -3,6 +3,7 @@
   const nativeControls = 'button, a[href*="/analysis/game/"], [role="button"]';
   const moveListSelector = 'wc-simple-move-list, wc-mode-swap-move-list';
   const timelineInset = 5;
+  const gradeMarks = { Book: 'B', Best: '✓', Excellent: '≈', Good: '+', Inaccuracy: '~', Mistake: '!', Blunder: '×' };
   let queued;
   let review;
 
@@ -26,17 +27,51 @@
     return element;
   }
 
-  function positionOnBoard(ply, session) {
+  function boardMoveList(session) {
     const pageGame = gameKey(location.href);
-    if (pageGame && pageGame !== session.key) return false;
+    if (pageGame && pageGame !== session.key) return null;
     const lists = document.querySelectorAll(moveListSelector);
     for (const list of lists) {
       const mainLine = list.querySelectorAll('.main-line-ply');
       if (mainLine.length !== session.total || !list.getClientRects().length) continue;
-      mainLine[ply].click();
-      return true;
+      return mainLine;
     }
-    return false;
+    return null;
+  }
+
+  function positionOnBoard(ply, session) {
+    const moveNode = boardMoveList(session)?.[ply];
+    moveNode?.click();
+    return Boolean(moveNode);
+  }
+
+  function updateBoardBadge(session) {
+    const mainLine = session.panel.hidden ? null : boardMoveList(session);
+    const index = mainLine ? Array.from(mainLine).findIndex((move) => move.querySelector('.selected')) : -1;
+    const move = session.moves[index];
+    const board = document.querySelector('wc-chess-board.board');
+    if (!move || !board) {
+      session.badge.remove();
+      return;
+    }
+    if (index !== session.index) showMove(session, index, false);
+    const square = `square-${move.square.charCodeAt(0) - 96}${move.square[1]}`;
+    const target = board.querySelector(`.highlight.${square}`) ?? board.querySelector(`.piece.${square}`);
+    const bounds = board.getBoundingClientRect();
+    if (!target || !bounds.width || !bounds.height) {
+      session.badge.remove();
+      return;
+    }
+    const tile = target.getBoundingClientRect();
+    const x = (tile.right - bounds.left - 3) * 100 / bounds.width;
+    const y = (tile.top - bounds.top + 3) * 100 / bounds.height;
+    if (session.badge.parentElement !== board) board.append(session.badge);
+    if (session.badge.dataset.grade !== move.grade) {
+      session.badge.dataset.grade = move.grade;
+      session.badge.textContent = gradeMarks[move.grade];
+    }
+    session.badge.style.left = `${x}%`;
+    session.badge.style.top = `${y}%`;
   }
 
   function drawTimeline(session) {
@@ -120,6 +155,11 @@
     session.grade.dataset.grade = move.grade;
     session.moveTitle.textContent = move.label;
     session.score.textContent = `Played ${move.score}`;
+    session.explanation.hidden = !move.explanation;
+    session.reason.textContent = move.explanation?.reason ?? '';
+    session.comparison.textContent = move.explanation?.comparison ?? '';
+    session.punishment.textContent = move.explanation?.replyLine ?? '';
+    session.reply.hidden = !move.explanation?.replyLine;
     session.lines.replaceChildren(...move.alternatives.map(({ score, continuation }) => {
       const row = node('li');
       row.append(node('span', score, 'gl-line-score'), node('span', continuation, 'gl-line-moves'));
@@ -201,12 +241,23 @@
     boardStatus.setAttribute('role', 'status');
     const lines = node('ol', '', 'gl-lines');
     const ratings = node('div', '', 'gl-ratings');
+    const explanation = node('div', '', 'gl-explanation');
+    explanation.hidden = true;
+    const reason = node('p', '', 'gl-reason');
+    const comparison = node('p', '', 'gl-comparison');
+    const reply = node('div', '', 'gl-reply');
+    const punishment = node('span');
+    reply.append(node('strong', 'Reply line'), punishment);
+    explanation.append(node('h3', 'Why this move hurts'), reason, comparison, reply);
+    const badge = node('span', '', 'game-ledger-badge');
+    badge.setAttribute('aria-hidden', 'true');
     const selectedMove = node('div', '', 'gl-selected-move');
-    selectedMove.append(navigation, details, boardStatus, node('h3', 'Engine lines'), lines);
+    selectedMove.append(navigation, details, boardStatus, explanation, node('h3', 'Engine lines'), lines);
     results.append(evaluation, summary, moveList, selectedMove, ratings);
     panel.append(header, status, progress, actions, fileHint, input, results);
     const session = { key, link, panel, state, status, progress, actions, retryButton, setup, fileButton, fileHint, results,
       timeline, summary, moveList, moveTitle, previous, next, grade, score, boardStatus, lines, ratings,
+      explanation, reason, comparison, reply, punishment, badge,
       turnRows: new Map(), counts: new Map(), moveButtons: [], moves: [], total: 0, index: 0 };
     retryButton.addEventListener('click', () => connectReview(session));
     timeline.addEventListener('click', (event) => {
@@ -316,6 +367,7 @@
     clearTimeout(review.retry);
     review.port?.disconnect();
     review.panel.remove();
+    review.badge.remove();
     review = undefined;
   }
 
@@ -363,6 +415,7 @@
     }
     const sidebarButton = visible.find(([native]) => !native.closest('[role="dialog"], [class*="game-over-modal"]'))?.[1];
     mountReview(sidebarButton);
+    if (review) updateBoardBadge(review);
   }
 
   new MutationObserver(() => {
@@ -370,6 +423,9 @@
   }).observe(document.documentElement, {
     childList: true, subtree: true, characterData: true,
     attributes: true, attributeFilter: ['aria-label', 'href', 'hidden', 'class'],
+  });
+  document.addEventListener('transitionend', (event) => {
+    if (review && event.target.closest?.('wc-chess-board')) updateBoardBadge(review);
   });
   replaceControls();
 })();

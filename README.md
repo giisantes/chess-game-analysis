@@ -16,6 +16,8 @@ After a game, **Game Ledger Review** takes the place of the original **Game Revi
 
 While waiting for the archive, choose **Share → PGN → Download** on the game page, then **Import PGN** in the panel. Game Ledger checks that the file belongs to the finished game on the board and analyzes it locally.
 
+During review, the move’s grade marker appears on its destination square. Inaccuracies, mistakes and blunders also show the best move, the opponent’s reply line, and tactical consequences supported by Stockfish’s line, such as forced mate or lost material.
+
 Enabling the feature sends your public username only to Chess.com’s published API. Sign-in credentials and cookies are unnecessary. **Turn off** stops the checks and removes the saved username. Game Ledger is an independent extension and is not affiliated with Chess.com.
 
 ## Scoring and rating
