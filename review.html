@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Game Ledger · Chess Review</title>
+  <link rel="stylesheet" href="review.css">
+  <script type="module" src="review.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand"><span aria-hidden="true">♞</span> Game Ledger</div>
+    <span class="engine">Stockfish 18 · Local analysis</span>
+  </header>
+  <main>
+    <section class="import" aria-labelledby="title">
+      <h1 id="title">Review a game</h1>
+      <form id="import-form">
+        <label for="pgn">Game PGN</label>
+        <textarea id="pgn" rows="3" spellcheck="false" required placeholder="Paste a completed game's PGN"></textarea>
+        <div class="controls">
+          <label>Search depth <select id="depth"><option value="10">Quick · 10</option><option value="14" selected>Standard · 14</option><option value="18">Deep · 18</option></select></label>
+          <button id="sample" type="button">Use sample</button>
+          <button id="analyze" class="primary" type="submit">Analyze game</button>
+          <button id="stop" type="button" hidden>Stop</button>
+        </div>
+      </form>
+      <p id="status" role="status" hidden></p>
+      <p id="error" role="alert" hidden></p>
+    </section>
+
+    <section id="review" class="review" aria-label="Game review" hidden>
+      <div class="board-column">
+        <div id="top-player" class="player"></div>
+        <div id="board" class="board" role="img" aria-label="Chess position"></div>
+        <div id="bottom-player" class="player"></div>
+        <nav class="replay" aria-label="Replay controls">
+          <button id="first" aria-label="Starting position" title="Starting position">|‹</button>
+          <button id="previous" aria-label="Previous move" title="Previous move">‹</button>
+          <span id="position" aria-live="polite"></span>
+          <button id="next" aria-label="Next move" title="Next move">›</button>
+          <button id="last" aria-label="Final position" title="Final position">›|</button>
+          <button id="flip" aria-label="Flip board" title="Flip board">⇅</button>
+        </nav>
+      </div>
+
+      <div class="details">
+        <section class="panel" aria-labelledby="evaluation-title">
+          <h2 id="evaluation-title">Evaluation</h2>
+          <canvas id="graph" aria-label="Evaluation timeline. Use the move list to select a position."></canvas>
+          <div class="graph-key"><span>Lower favors Black</span><span>Higher favors White</span></div>
+        </section>
+        <section class="panel" aria-labelledby="moves-title">
+          <h2 id="moves-title">Moves</h2>
+          <div id="moves" class="moves"></div>
+          <h3 id="current-move">Starting position</h3>
+          <p id="move-detail" class="muted"></p>
+          <ol id="alternatives" class="alternatives" aria-label="Ranked engine alternatives"></ol>
+        </section>
+        <section class="panel" aria-labelledby="rating-title">
+          <h2 id="rating-title">Performance estimate</h2>
+          <label class="rating-control">Time control <select id="time-control"><option value="">Choose time control</option><option value="ultrabullet">Ultrabullet</option><option value="bullet">Bullet</option><option value="blitz">Blitz</option><option value="rapid">Rapid</option><option value="classical">Classical</option></select></label>
+          <div id="ratings" class="ratings"></div>
+          <p id="rating-note" class="muted"></p>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,44 @@
+{
+  "rapid": {
+    "weights": [
+      821.760573,
+      -270.214273,
+      -319.114538
+    ],
+    "residuals": [
+      -461,
+      396
+    ],
+    "train": 2869,
+    "validation": 720,
+    "meanAbsoluteError": 264
+  },
+  "blitz": {
+    "weights": [
+      853.055602,
+      -295.705996,
+      -209.085589
+    ],
+    "residuals": [
+      -492,
+      513
+    ],
+    "train": 4748,
+    "validation": 1203,
+    "meanAbsoluteError": 304
+  },
+  "bullet": {
+    "weights": [
+      1508.551924,
+      -105.337534,
+      -330.913002
+    ],
+    "residuals": [
+      -649,
+      417
+    ],
+    "train": 2117,
+    "validation": 513,
+    "meanAbsoluteError": 340
+  }
+}
