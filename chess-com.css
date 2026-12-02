@@ -8,25 +8,25 @@ button.game-ledger-review {
   width: 100%;
   min-height: 44px;
   padding: 9px 14px;
-  border: 1px solid #e2cfac;
+  border: 1px solid #aadbee;
   border-radius: 7px;
-  background: #e8d6b8;
-  color: #2b2520;
+  background: #aadbee;
+  color: #13212f;
   font: 700 14px/1.3 system-ui, sans-serif;
   cursor: pointer;
   transition: background .15s ease;
 }
 
-button.game-ledger-review:hover { background: #f6e7ce; }
-button.game-ledger-review:focus-visible { outline: 2px solid #fff2d7; outline-offset: 2px; }
+button.game-ledger-review:hover { background: #c9edfb; }
+button.game-ledger-review:focus-visible { outline: 2px solid #c9edfb; outline-offset: 2px; }
 
 .game-ledger-inline {
-  --gl-surface: #252421;
-  --gl-border: #ffffff21;
-  --gl-soft: #ffffff09;
-  --gl-text: #f5f0e7;
-  --gl-muted: #c8c0b4;
-  --gl-accent: #ebd0a0;
+  --gl-surface: #1a222e;
+  --gl-border: #344356;
+  --gl-soft: #232e3d;
+  --gl-text: #eef3fa;
+  --gl-muted: #b8c5d5;
+  --gl-accent: #aadbee;
   box-sizing: border-box;
   width: 100%;
   margin: 8px 0;
@@ -60,12 +60,12 @@ button.game-ledger-review:focus-visible { outline: 2px solid #fff2d7; outline-of
   gap: 5px;
   margin-top: 10px;
 }
-.game-ledger-inline select, .game-ledger-inline button {
+.game-ledger-inline button {
   box-sizing: border-box;
   min-height: 30px;
   max-width: 100%;
   padding: 4px 8px;
-  background: #34312c;
+  background: var(--gl-soft);
   color: var(--gl-text);
   border: 1px solid var(--gl-border);
   border-radius: 5px;
@@ -74,11 +74,11 @@ button.game-ledger-review:focus-visible { outline: 2px solid #fff2d7; outline-of
 .game-ledger-inline button { cursor: pointer; }
 .game-ledger-inline button:disabled { opacity: .45; cursor: default; }
 .game-ledger-inline button:not(:disabled):hover { border-color: var(--gl-accent); }
-.game-ledger-inline button:focus-visible, .game-ledger-inline select:focus-visible {
+.game-ledger-inline button:focus-visible {
   outline: 2px solid var(--gl-accent);
   outline-offset: 2px;
 }
-.game-ledger-inline .gl-primary { background: var(--gl-accent); color: #2b2520; font-weight: 700; }
+.game-ledger-inline .gl-primary { background: var(--gl-accent); color: #13212f; font-weight: 700; }
 .game-ledger-inline progress {
   display: block;
   width: 100%;
@@ -91,19 +91,87 @@ button.game-ledger-review:focus-visible { outline: 2px solid #fff2d7; outline-of
   margin-top: 10px;
   padding-top: 10px;
 }
+.game-ledger-inline .gl-evaluation {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 9px;
+  align-items: stretch;
+  padding: 7px 8px;
+  background: #101923;
+  border: 1px solid var(--gl-border);
+  border-radius: 7px;
+}
+.game-ledger-inline .gl-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--gl-muted);
+  font-size: 10px;
+}
+.game-ledger-inline canvas { display: block; width: 100%; height: 55px; cursor: crosshair; }
+.game-ledger-inline .gl-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 9px 0;
+}
+.game-ledger-inline .gl-summary > span {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--gl-soft);
+  color: var(--gl-grade-color, var(--gl-text));
+  font-size: 11px;
+  font-weight: 650;
+}
+.game-ledger-inline .gl-move-list {
+  display: grid;
+  grid-template-columns: 25px repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 3px 4px;
+  max-height: 137px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--gl-border);
+  border-radius: 7px;
+}
+.game-ledger-inline .gl-turn { color: var(--gl-muted); text-align: center; font-size: 11px; }
+.game-ledger-inline button.gl-move {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 5px;
+  padding: 3px 6px;
+  border-color: transparent;
+  text-align: left;
+}
+.game-ledger-inline button.gl-move[aria-current] { border-color: var(--gl-accent); background: #31475d; }
+.game-ledger-inline .gl-move > span { font-weight: 750; overflow-wrap: anywhere; }
+.game-ledger-inline .gl-move small { color: var(--gl-grade-color, var(--gl-muted)); font-size: 10px; }
+.game-ledger-inline .gl-selected-move {
+  margin-top: 9px;
+  padding: 9px;
+  border: 1px solid var(--gl-border);
+  border-radius: 7px;
+}
 .game-ledger-inline .gl-navigation {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) 30px;
+  grid-template-columns: minmax(0, 1fr) 30px 30px;
+  align-items: center;
   gap: 5px;
 }
 .game-ledger-inline .gl-navigation button { padding: 0; font-size: 17px; }
-.game-ledger-inline .gl-details { margin: 6px 0 9px; }
-.game-ledger-inline .gl-grade { color: var(--gl-accent); }
-.game-ledger-inline .gl-grade[data-grade='Book'] { color: #d9c7ed; }
-.game-ledger-inline .gl-grade[data-grade='Best'],
-.game-ledger-inline .gl-grade[data-grade='Excellent'] { color: #b5d4ad; }
-.game-ledger-inline .gl-grade[data-grade='Mistake'],
-.game-ledger-inline .gl-grade[data-grade='Blunder'] { color: #f3ae9e; }
+.game-ledger-inline .gl-move-title { color: var(--gl-text); font-size: 17px; font-weight: 750; overflow-wrap: anywhere; }
+.game-ledger-inline .gl-details { margin: 3px 0 8px; }
+.game-ledger-inline .gl-grade { color: var(--gl-grade-color, var(--gl-accent)); }
+.game-ledger-inline [data-grade='Book'] { --gl-grade-color: #d6c6f6; }
+.game-ledger-inline [data-grade='Best'] { --gl-grade-color: #a4e0c4; }
+.game-ledger-inline [data-grade='Excellent'] { --gl-grade-color: #bae5a8; }
+.game-ledger-inline [data-grade='Good'] { --gl-grade-color: #c4d7ad; }
+.game-ledger-inline [data-grade='Inaccuracy'] { --gl-grade-color: #f5d389; }
+.game-ledger-inline [data-grade='Mistake'] { --gl-grade-color: #f3b484; }
+.game-ledger-inline [data-grade='Blunder'] { --gl-grade-color: #f4a4aa; }
 .game-ledger-inline .gl-played-score { color: var(--gl-muted); font-size: 11px; }
 .game-ledger-inline .gl-lines {
   display: grid;

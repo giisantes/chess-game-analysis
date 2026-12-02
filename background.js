@@ -89,7 +89,9 @@ browser.runtime.onConnect.addListener((port) => {
         const score = alternatives[0].score;
         evaluations.push(expectedScore(move.color === 'w' ? score : reverseScore(score)));
         publish({
-          type: 'move', index, san: move.san, grade, score: formatScore(played.score, move.color),
+          type: 'move', index, san: move.san, color: move.color, grade, score: formatScore(played.score, move.color),
+          advantage: expectedScore(move.color === 'w' ? played.score : reverseScore(played.score)),
+          before: evaluations[index],
           label: `${move.before.split(' ').at(-1)}${move.color === 'w' ? '.' : '…'} ${move.san}`,
           alternatives: alternatives.map(({ score, line }) => ({
             score: formatScore(score, move.color), continuation: describeLine(move.before, line),

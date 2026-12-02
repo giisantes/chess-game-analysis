@@ -12,7 +12,7 @@ The unpacked engine is about 113 MB. The temporary add-on lasts until Firefox re
 
 ## Automatic review
 
-After a game, **Game Ledger Review** takes the place of the original **Game Review** button. It starts checking the [public Chess.com archive](https://www.chess.com/news/view/published-data-api) automatically. Click the button to open the review beside the existing board. Select a move to show its position on the board and see the grade and ranked engine lines. The archive can lag behind the result screen. Leave the game page open to retry automatically while the archive catches up. If the play screen does not expose a game link, open the finished game from your Chess.com history.
+After a game, **Game Ledger Review** takes the place of the original **Game Review** button. It starts checking the [public Chess.com archive](https://www.chess.com/news/view/published-data-api) automatically. Click the button to open the review beside the existing board. Select a point on the evaluation timeline or a move in the list to show its position on the board and see the grade and ranked engine lines. The archive can lag behind the result screen. Leave the game page open to retry automatically while the archive catches up. If the play screen does not expose a game link, open the finished game from your Chess.com history.
 
 While waiting for the archive, choose **Share → PGN → Download** on the game page, then **Import PGN** in the panel. Game Ledger checks that the file belongs to the finished game on the board and analyzes it locally.
 

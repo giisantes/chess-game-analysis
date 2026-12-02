@@ -2,6 +2,7 @@
   const replacements = new Map();
   const nativeControls = 'button, a[href*="/analysis/game/"], [role="button"]';
   const moveListSelector = 'wc-simple-move-list, wc-mode-swap-move-list';
+  const timelineInset = 5;
   let queued;
   let review;
 
@@ -38,15 +39,86 @@
     return false;
   }
 
+  function drawTimeline(session) {
+    const { timeline, moves, total, index } = session;
+    if (!moves.length) return;
+    const ctx = timeline.getContext('2d');
+    if (!ctx) return;
+    const { width, height } = timeline;
+    const x = (ply) => timelineInset + (width - 2 * timelineInset) * ply / total;
+    const y = (advantage) => 7 + (height - 14) * (1 - advantage);
+    ctx.clearRect(0, 0, width, height);
+    ctx.strokeStyle = '#a9c3db31';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, y(0.5));
+    ctx.lineTo(width, y(0.5));
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x(0), y(moves[0].before));
+    for (const move of moves) ctx.lineTo(x(move.index + 1), y(move.advantage));
+    ctx.lineTo(x(moves.length), y(0.5));
+    ctx.lineTo(x(0), y(0.5));
+    ctx.closePath();
+    ctx.fillStyle = '#a1d7ef27';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x(0), y(moves[0].before));
+    for (const move of moves) ctx.lineTo(x(move.index + 1), y(move.advantage));
+    ctx.strokeStyle = '#a1d7ef';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    const selected = moves[index];
+    ctx.beginPath();
+    ctx.arc(x(index + 1), y(selected.advantage), 5, 0, 2 * Math.PI);
+    ctx.fillStyle = '#f2c391';
+    ctx.fill();
+  }
+
+  function appendMove(session, move) {
+    const turn = move.label.split(/[.…]/, 1)[0];
+    let row = session.turnRows.get(turn);
+    if (!row) {
+      row = [node('span', turn, 'gl-turn'), node('span'), node('span')];
+      session.turnRows.set(turn, row);
+      session.moveList.append(...row);
+    }
+    const button = node('button', '', 'gl-move');
+    button.type = 'button';
+    button.dataset.grade = move.grade;
+    button.setAttribute('aria-label', `${move.label}, ${move.grade}`);
+    button.append(node('span', move.san), node('small', move.grade));
+    button.addEventListener('click', () => showMove(session, move.index, true));
+    row[move.color === 'w' ? 1 : 2].append(button);
+    session.moveButtons[move.index] = button;
+    let count = session.counts.get(move.grade);
+    if (!count) {
+      const pill = node('span');
+      pill.dataset.grade = move.grade;
+      count = { value: 0, pill };
+      session.counts.set(move.grade, count);
+      session.summary.append(pill);
+    }
+    count.pill.textContent = `${++count.value} ${move.grade}`;
+  }
+
   function showMove(session, index, navigate) {
     const move = session.moves[index];
     if (!move) return;
-    if (navigate) session.picker.value = index;
+    session.moveButtons[session.index]?.removeAttribute('aria-current');
     session.index = index;
+    const button = session.moveButtons[index];
+    button.setAttribute('aria-current', 'step');
+    if (navigate) {
+      const list = session.moveList.getBoundingClientRect();
+      const selected = button.getBoundingClientRect();
+      if (selected.top < list.top || selected.bottom > list.bottom) session.moveList.scrollTop += selected.top - list.top;
+    }
     session.previous.disabled = index === 0;
     session.next.disabled = index >= session.moves.length - 1;
     session.grade.textContent = move.grade;
     session.grade.dataset.grade = move.grade;
+    session.moveTitle.textContent = move.label;
     session.score.textContent = `Played ${move.score}`;
     session.lines.replaceChildren(...move.alternatives.map(({ score, continuation }) => {
       const row = node('li');
@@ -55,6 +127,7 @@
     }));
     session.boardStatus.textContent = navigate && !positionOnBoard(index, session)
       ? 'Open the Moves tab on Chess.com to jump to this position.' : '';
+    drawTimeline(session);
   }
 
   function updateStatus(session, state, text, { retry = false, settings = false, importPgn = false } = {}) {
@@ -97,6 +170,20 @@
 
     const results = node('div', '', 'gl-results');
     results.hidden = true;
+    const evaluation = node('div', '', 'gl-evaluation');
+    const timeline = node('canvas');
+    timeline.width = 720;
+    timeline.height = 120;
+    timeline.setAttribute('role', 'img');
+    timeline.setAttribute('aria-label', 'Evaluation timeline. Higher favors White. Use the move list to select a position.');
+    const axis = node('div', '', 'gl-axis');
+    axis.append(node('span', 'White'), node('span', 'Black'));
+    evaluation.append(axis, timeline);
+    const summary = node('div', '', 'gl-summary');
+    summary.setAttribute('aria-label', 'Move grade totals');
+    const moveList = node('div', '', 'gl-move-list');
+    moveList.setAttribute('role', 'group');
+    moveList.setAttribute('aria-label', 'Reviewed moves');
     const navigation = node('div', '', 'gl-navigation');
     const previous = node('button', '‹');
     previous.type = 'button';
@@ -104,9 +191,8 @@
     const next = node('button', '›');
     next.type = 'button';
     next.setAttribute('aria-label', 'Next reviewed move');
-    const picker = node('select');
-    picker.setAttribute('aria-label', 'Select a move to show on the board');
-    navigation.append(previous, picker, next);
+    const moveTitle = node('h3', '', 'gl-move-title');
+    navigation.append(moveTitle, previous, next);
     const details = node('div', '', 'gl-details');
     const grade = node('strong', '', 'gl-grade');
     const score = node('span', '', 'gl-played-score');
@@ -115,12 +201,20 @@
     boardStatus.setAttribute('role', 'status');
     const lines = node('ol', '', 'gl-lines');
     const ratings = node('div', '', 'gl-ratings');
-    results.append(navigation, details, boardStatus, node('h3', 'Engine lines'), lines, ratings);
+    const selectedMove = node('div', '', 'gl-selected-move');
+    selectedMove.append(navigation, details, boardStatus, node('h3', 'Engine lines'), lines);
+    results.append(evaluation, summary, moveList, selectedMove, ratings);
     panel.append(header, status, progress, actions, fileHint, input, results);
     const session = { key, link, panel, state, status, progress, actions, retryButton, setup, fileButton, fileHint, results,
-      picker, previous, next, grade, score, boardStatus, lines, ratings, moves: [], total: 0, index: 0 };
+      timeline, summary, moveList, moveTitle, previous, next, grade, score, boardStatus, lines, ratings,
+      turnRows: new Map(), counts: new Map(), moveButtons: [], moves: [], total: 0, index: 0 };
     retryButton.addEventListener('click', () => connectReview(session));
-    picker.addEventListener('change', () => showMove(session, Number(picker.value), true));
+    timeline.addEventListener('click', (event) => {
+      const bounds = timeline.getBoundingClientRect();
+      const x = (event.clientX - bounds.left) * timeline.width / bounds.width;
+      const index = Math.round((x - timelineInset) / (timeline.width - 2 * timelineInset) * session.total) - 1;
+      showMove(session, Math.max(0, Math.min(index, session.moves.length - 1)), true);
+    });
     previous.addEventListener('click', () => showMove(session, session.index - 1, true));
     next.addEventListener('click', () => showMove(session, session.index + 1, true));
     input.addEventListener('change', async () => {
@@ -159,11 +253,11 @@
       if (message.type === 'start') {
         session.total = message.total;
         session.moves = [];
-        const placeholder = node('option', 'Choose a move to replay');
-        placeholder.value = '';
-        placeholder.disabled = true;
-        placeholder.selected = true;
-        session.picker.replaceChildren(placeholder);
+        session.moveButtons = [];
+        session.turnRows.clear();
+        session.counts.clear();
+        session.moveList.replaceChildren();
+        session.summary.replaceChildren();
         session.results.hidden = true;
         session.progress.hidden = false;
         session.progress.max = message.total;
@@ -173,10 +267,9 @@
       }
       if (message.type === 'move') {
         session.moves[message.index] = message;
-        const option = node('option', `${message.label} · ${message.grade}`);
-        option.value = message.index;
-        session.picker.append(option);
+        appendMove(session, message);
         if (message.index === 0) showMove(session, 0, false);
+        else drawTimeline(session);
         session.next.disabled = session.index >= session.moves.length - 1;
         session.results.hidden = false;
         session.progress.value = session.moves.length;
