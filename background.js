@@ -1,5 +1,5 @@
 import { createEngine, describeLine, formatScore, readGame, reviewGame } from './analysis.mjs';
-import { archiveMonths, archivePermission, archiveSettingsKey, chessGameKey, normalizeUsername, requestArchive, selectNewGames } from './archive.mjs';
+import { archiveMonths, archivePermission, archiveSettingsKey, chessGameKey, importArchivePgn, isFinishedPgn, normalizeUsername, requestArchive } from './archive.mjs';
 import { expectedScore, performanceFeatures, ratingFor, reverseScore, timeClass } from './rating.mjs';
 
 const reviewUrl = browser.runtime.getURL('review.html');
@@ -9,14 +9,14 @@ const models = fetch('rating-model.json').then((response) => response.json()).ca
 async function findGame(key) {
   const settings = await getSettings();
   if (!settings || !await browser.permissions.contains(archivePermission)) return { type: 'setup' };
-  const now = Math.floor(Date.now() / 1000);
-  for (const month of archiveMonths(now, now - 2 * 86400)) {
+  for (const month of archiveMonths()) {
     const archive = await requestArchive(`${settings.username}/games/${month}`);
-    const games = archive?.games?.filter(({ url }) => chessGameKey(url) === key) ?? [];
-    const [game] = selectNewGames(games, settings.username, 0, []);
-    if (game) return { pgn: game.pgn };
+    const game = archive?.games?.find(({ url }) => chessGameKey(url) === key);
+    if (!game) continue;
+    if (game.rules !== 'chess') return { type: 'unsupported' };
+    if (Number.isInteger(game.end_time) && isFinishedPgn(game.pgn)) return { pgn: game.pgn };
   }
-  return { type: 'waiting' };
+  return { type: 'waiting', username: settings.username };
 }
 
 async function changeSettings(message) {
@@ -66,14 +66,14 @@ browser.runtime.onConnect.addListener((port) => {
     disconnected = true;
     engine?.close();
   });
-  port.onMessage.addListener(async ({ link, page }) => {
+  port.onMessage.addListener(async ({ link, page, filePgn }) => {
     const key = chessGameKey(page) ?? chessGameKey(link) ?? chessGameKey(port.sender.url);
     if (!key) {
       publish({ type: 'unknown' });
       return;
     }
     try {
-      const found = await findGame(key);
+      const found = typeof filePgn === 'string' ? { pgn: importArchivePgn(filePgn, key) } : await findGame(key);
       if (disconnected) return;
       if (!found.pgn) {
         publish(found);
@@ -98,7 +98,7 @@ browser.runtime.onConnect.addListener((port) => {
       });
       publish({ type: 'done', ratings: estimateRatings(game, evaluations, (await models)[timeClass(game.headers.TimeControl)]) });
     } catch (problem) {
-      publish({ type: 'error', text: problem.message });
+      publish({ type: 'error', text: problem.message, fromFile: typeof filePgn === 'string' });
     } finally {
       engine?.close();
     }

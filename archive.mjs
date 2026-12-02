@@ -19,9 +19,9 @@ export async function requestArchive(path) {
   return response.json();
 }
 
-export function archiveMonths(now, since) {
-  const month = (seconds) => new Date(seconds * 1000).toISOString().slice(0, 7).replace('-', '/');
-  return [...new Set([month(now), month(since)])];
+export function archiveMonths(now = new Date()) {
+  const previous = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+  return [now, previous].map((date) => date.toISOString().slice(0, 7).replace('-', '/'));
 }
 
 export function chessGameKey(value) {
@@ -36,16 +36,15 @@ export function chessGameKey(value) {
   }
 }
 
-export function selectNewGames(games, username, cutoff, seen) {
-  const known = new Set(seen.map(({ url }) => url));
-  const found = [];
-  for (const game of games) {
-    if (game.rules !== 'chess' || !Number.isInteger(game.end_time) || game.end_time < cutoff ||
-      typeof game.pgn !== 'string' || !/^\[Result "(?:1-0|0-1|1\/2-1\/2)"\]\s*$/m.test(game.pgn) ||
-      typeof game.url !== 'string' || known.has(game.url) ||
-      ![game.white, game.black].some((side) => side?.username?.toLowerCase() === username)) continue;
-    known.add(game.url);
-    found.push({ url: game.url, ended: game.end_time, pgn: game.pgn });
-  }
-  return found.sort((a, b) => b.ended - a.ended).slice(0, 50);
+export function isFinishedPgn(pgn) {
+  if (typeof pgn !== 'string') return false;
+  const result = /^\[Result "(1-0|0-1|1\/2-1\/2)"\]\s*$/m.exec(pgn)?.[1];
+  return Boolean(result) && /(?:^|\s)(1-0|0-1|1\/2-1\/2)\s*$/.exec(pgn)?.[1] === result;
+}
+
+export function importArchivePgn(pgn, key) {
+  const link = /^\[Link "([^"]+)"\]\s*$/m.exec(pgn)?.[1];
+  if (!isFinishedPgn(pgn)) throw new Error('Choose the PGN for a finished chess game.');
+  if (chessGameKey(link) !== key) throw new Error('Download the PGN from this game’s Share menu and choose that file.');
+  return pgn;
 }

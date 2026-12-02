@@ -8,9 +8,9 @@ export function reverseScore(score) {
 }
 
 export function timeClass(control) {
-  const match = /^(\d+(?:\.\d+)?)\+(\d+)$/.exec(control ?? '');
+  const match = /^(\d+(?:\.\d+)?)(?:\+(\d+))?$/.exec(control ?? '');
   if (!match) return '';
-  const duration = Number(match[1]) + 40 * Number(match[2]);
+  const duration = Number(match[1]) + 40 * Number(match[2] ?? 0);
   if (duration < 30) return 'ultrabullet';
   if (duration < 180) return 'bullet';
   if (duration < 480) return 'blitz';

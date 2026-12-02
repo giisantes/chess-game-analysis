@@ -42,48 +42,117 @@
     const move = session.moves[index];
     if (!move) return;
     if (navigate) session.picker.value = index;
-    session.details.textContent = `${move.grade} · ${move.score}`;
-    session.lines.replaceChildren(...move.alternatives.map(({ score, continuation }) => node('li', `${score}   ${continuation}`)));
+    session.index = index;
+    session.previous.disabled = index === 0;
+    session.next.disabled = index >= session.moves.length - 1;
+    session.grade.textContent = move.grade;
+    session.grade.dataset.grade = move.grade;
+    session.score.textContent = `Played ${move.score}`;
+    session.lines.replaceChildren(...move.alternatives.map(({ score, continuation }) => {
+      const row = node('li');
+      row.append(node('span', score, 'gl-line-score'), node('span', continuation, 'gl-line-moves'));
+      return row;
+    }));
     session.boardStatus.textContent = navigate && !positionOnBoard(index, session)
       ? 'Open the Moves tab on Chess.com to jump to this position.' : '';
+  }
+
+  function updateStatus(session, state, text, { retry = false, settings = false, importPgn = false } = {}) {
+    session.state.textContent = state;
+    session.status.textContent = text;
+    session.retryButton.hidden = !retry;
+    session.setup.hidden = !settings;
+    session.fileButton.hidden = !importPgn;
+    session.fileHint.hidden = !importPgn;
+    session.actions.hidden = !retry && !settings && !importPgn;
   }
 
   function makeReview(key, link) {
     const panel = node('section', '', 'game-ledger-inline');
     panel.hidden = true;
-    panel.setAttribute('aria-label', 'Game Ledger Review');
-    const title = node('h2', 'Game Ledger Review');
-    const status = node('p', 'Checking the finished game…');
+    panel.setAttribute('aria-label', 'Game Ledger');
+    const header = node('header', '', 'gl-header');
+    const state = node('span', '', 'gl-state');
+    header.append(node('h2', 'Game Ledger'), state);
+    const status = node('p', '', 'gl-status');
     status.setAttribute('role', 'status');
-    const setup = node('button', 'Set up archive access');
-    setup.type = 'button';
-    setup.hidden = true;
-    setup.addEventListener('click', () => browser.runtime.sendMessage({ type: 'open-review-settings' }));
+    const progress = node('progress');
+    progress.setAttribute('aria-label', 'Moves analyzed');
+    progress.hidden = true;
+    const actions = node('div', '', 'gl-actions');
+    const retryButton = node('button', 'Check again');
+    const setup = node('button', 'Archive settings');
+    const fileButton = node('button', 'Import PGN', 'gl-primary');
+    for (const button of [retryButton, setup, fileButton]) button.type = 'button';
+    actions.append(fileButton, retryButton, setup);
+    const fileHint = node('p', 'On this game page, use Share → PGN → Download.', 'gl-hint');
+    const input = node('input');
+    input.type = 'file';
+    input.accept = '.pgn';
+    input.hidden = true;
+    fileButton.addEventListener('click', () => input.click());
+    setup.addEventListener('click', () => browser.runtime.sendMessage({ type: 'open-review-settings' }).catch(() => {
+      status.textContent = 'Open Game Ledger from Zen’s extension menu to change your settings.';
+    }));
+
+    const results = node('div', '', 'gl-results');
+    results.hidden = true;
+    const navigation = node('div', '', 'gl-navigation');
+    const previous = node('button', '‹');
+    previous.type = 'button';
+    previous.setAttribute('aria-label', 'Previous reviewed move');
+    const next = node('button', '›');
+    next.type = 'button';
+    next.setAttribute('aria-label', 'Next reviewed move');
     const picker = node('select');
-    picker.hidden = true;
     picker.setAttribute('aria-label', 'Select a move to show on the board');
-    const details = node('p');
-    const boardStatus = node('p');
+    navigation.append(previous, picker, next);
+    const details = node('div', '', 'gl-details');
+    const grade = node('strong', '', 'gl-grade');
+    const score = node('span', '', 'gl-played-score');
+    details.append(grade, score);
+    const boardStatus = node('p', '', 'gl-hint');
     boardStatus.setAttribute('role', 'status');
-    const lines = node('ol');
-    const ratings = node('p');
-    panel.append(title, status, setup, picker, details, boardStatus, lines, ratings);
-    const session = { key, link, panel, status, setup, picker, details, boardStatus, lines, ratings, moves: [], total: 0 };
+    const lines = node('ol', '', 'gl-lines');
+    const ratings = node('div', '', 'gl-ratings');
+    results.append(navigation, details, boardStatus, node('h3', 'Engine lines'), lines, ratings);
+    panel.append(header, status, progress, actions, fileHint, input, results);
+    const session = { key, link, panel, state, status, progress, actions, retryButton, setup, fileButton, fileHint, results,
+      picker, previous, next, grade, score, boardStatus, lines, ratings, moves: [], total: 0, index: 0 };
+    retryButton.addEventListener('click', () => connectReview(session));
     picker.addEventListener('change', () => showMove(session, Number(picker.value), true));
+    previous.addEventListener('click', () => showMove(session, session.index - 1, true));
+    next.addEventListener('click', () => showMove(session, session.index + 1, true));
+    input.addEventListener('change', async () => {
+      const [file] = input.files;
+      input.value = '';
+      if (!file) return;
+      try {
+        if (file.size > 2 * 1024 * 1024) throw new Error('Choose the PGN download for this single game.');
+        connectReview(session, await file.text());
+      } catch (problem) {
+        updateStatus(session, 'Import failed', problem.message, { retry: true, importPgn: true });
+      }
+    });
     return session;
   }
 
-  function connectReview(session) {
-    if (session.port || session.finished || review !== session) return;
+  function connectReview(session, filePgn) {
+    if ((session.port && filePgn === undefined) || session.finished || review !== session) return;
     clearTimeout(session.retry);
+    if (session.port) {
+      const previousPort = session.port;
+      session.port = undefined;
+      previousPort.disconnect();
+    }
     const port = browser.runtime.connect({ name: 'inline-game-review' });
     session.port = port;
-    session.status.textContent = 'Checking the finished game…';
-    session.setup.hidden = true;
+    updateStatus(session, filePgn === undefined ? 'Checking archive' : 'Importing PGN', '');
     port.onDisconnect.addListener(() => {
       if (session.port !== port) return;
       session.port = undefined;
-      if (!session.finished) session.status.textContent = 'Review stopped. Click Game Ledger Review to retry.';
+      session.progress.hidden = true;
+      if (!session.finished) updateStatus(session, 'Review stopped', 'Start the review again to continue.', { retry: true, importPgn: true });
     });
     port.onMessage.addListener((message) => {
       if (review !== session || session.port !== port) return;
@@ -95,10 +164,11 @@
         placeholder.disabled = true;
         placeholder.selected = true;
         session.picker.replaceChildren(placeholder);
-        session.picker.hidden = true;
-        session.details.textContent = '';
-        session.lines.replaceChildren();
-        session.status.textContent = 'Starting Stockfish…';
+        session.results.hidden = true;
+        session.progress.hidden = false;
+        session.progress.max = message.total;
+        session.progress.value = 0;
+        updateStatus(session, `0 / ${session.total} moves`, 'Analyzing with Stockfish…');
         return;
       }
       if (message.type === 'move') {
@@ -107,31 +177,45 @@
         option.value = message.index;
         session.picker.append(option);
         if (message.index === 0) showMove(session, 0, false);
-        session.picker.hidden = false;
-        session.status.textContent = `Analyzed ${session.moves.length} of ${session.total} moves.`;
+        session.next.disabled = session.index >= session.moves.length - 1;
+        session.results.hidden = false;
+        session.progress.value = session.moves.length;
+        session.state.textContent = `${session.moves.length} / ${session.total} moves`;
         return;
       }
       session.port = undefined;
       port.disconnect();
+      session.progress.hidden = true;
       if (message.type === 'done') {
         session.finished = true;
-        const ratings = message.ratings.filter(({ estimate }) => estimate);
-        if (ratings.length) session.ratings.textContent = ratings.map(({ name, estimate }) =>
-          `${name} ${estimate[0]} (${estimate[1]}–${estimate[2]})`).join(' · ') + ' · Lichess scale';
+        updateStatus(session, `${session.total} moves reviewed`, '');
+        const ratings = message.ratings.filter(({ estimate }) => estimate).map(({ name, estimate }) => {
+          const card = node('div');
+          card.append(node('span', name), node('strong', String(estimate[0])), node('small', `${estimate[1]}–${estimate[2]}`));
+          return card;
+        });
+        if (ratings.length) {
+          const cards = node('div', '', 'gl-rating-cards');
+          cards.append(...ratings);
+          session.ratings.append(node('h3', 'Estimated performance · Lichess scale'), cards);
+        }
       } else if (message.type === 'setup') {
-        session.status.textContent = 'Connect your Chess.com username once to import finished games.';
-        session.setup.hidden = false;
+        updateStatus(session, 'Archive setup', 'Add your Chess.com username to import finished games automatically.', { settings: true, importPgn: true });
         session.retry = setTimeout(() => connectReview(session), 15000);
       } else if (message.type === 'waiting') {
-        session.status.textContent = 'Waiting for Chess.com to publish this game in your archive.';
+        updateStatus(session, 'Waiting for archive', `This game hasn’t appeared in ${message.username}’s public archive yet. Game Ledger will check again automatically.`,
+          { retry: true, settings: true, importPgn: true });
         session.retry = setTimeout(() => connectReview(session), 120000);
       } else if (message.type === 'unknown') {
-        session.status.textContent = 'Open the finished game from your Chess.com history to review it on the board.';
+        updateStatus(session, 'Game link unavailable', 'Open the finished game from your Chess.com history to review it on the board.');
+      } else if (message.type === 'unsupported') {
+        updateStatus(session, 'Unsupported game', 'Game Ledger supports standard chess.');
       } else {
-        session.status.textContent = `Review unavailable. ${message.text} Click Game Ledger Review to retry.`;
+        updateStatus(session, message.fromFile ? 'Import failed' : 'Review unavailable', message.text, { retry: true, importPgn: true });
+        if (!message.fromFile) session.retry = setTimeout(() => connectReview(session), 120000);
       }
     });
-    port.postMessage({ link: session.link, page: location.href });
+    port.postMessage({ link: session.link, page: location.href, filePgn });
   }
 
   function dropReview() {
